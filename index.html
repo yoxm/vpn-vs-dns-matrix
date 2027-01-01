@@ -1,0 +1,1298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none';">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Packet-Visibility X-Ray · Zero Myth Lab</title>
+<style>
+:root {
+  color-scheme:dark;
+  --bg:#111820;
+  --panel:#17222c;
+  --line:#354554;
+  --ink:#f0f6fa;
+  --muted:#aabac7;
+  --mint:#85f1ce;
+  --amber:#ffcc78;
+  --red:#ff9b94;
+  --mono:ui-monospace,Menlo,monospace;
+  font:16px/1.5 system-ui,sans-serif;
+}
+
+* {
+  box-sizing:border-box;
+}
+
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+}
+
+h1,h2,p {
+  margin:0;
+}
+
+h1 {
+  font-size:clamp(2rem,6vw,4.5rem);
+  line-height:1;
+  letter-spacing:-.07em;
+}
+
+h2 {
+  font-size:1.35rem;
+  line-height:1.2;
+}
+
+small,.sub {
+  color:var(--muted);
+}
+
+code,output,.meter,.kicker {
+  font-family:var(--mono);
+}
+
+code {
+  overflow-wrap:anywhere;
+}
+
+header {
+  position:sticky;
+  top:0;
+  z-index:2;
+  background:#141e27;
+  border-bottom:1px solid var(--line);
+}
+
+.mast {
+  max-width:1180px;
+  margin:auto;
+  min-height:64px;
+  padding:10px 22px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+
+.brand {
+  font-weight:850;
+  white-space:nowrap;
+}
+
+.brand b,.kicker {
+  color:var(--mint);
+}
+
+.meter {
+  font-size:.75rem;
+  color:var(--mint);
+  text-align:right;
+}
+
+main {
+  max-width:1180px;
+  margin:auto;
+  padding:42px 22px 64px;
+  display:grid;
+  gap:20px;
+}
+
+.intro,.panel {
+  display:grid;
+  gap:15px;
+}
+
+.intro {
+  margin-bottom:8px;
+}
+
+.kicker {
+  font-size:.72rem;
+  letter-spacing:.15em;
+  font-weight:800;
+}
+
+.panel {
+  padding:22px;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:16px;
+  min-width:0;
+}
+
+.cols {
+  display:grid;
+  grid-template-columns:1.32fr 1fr;
+  gap:20px;
+}
+
+.scroll {
+  overflow:auto;
+}
+
+.matrix,.readout {
+  width:100%;
+  border-collapse:collapse;
+  text-align:left;
+}
+
+.matrix {
+  min-width:670px;
+}
+
+.matrix th,.matrix td,.readout th,.readout td {
+  padding:8px;
+  border-bottom:1px solid var(--line);
+}
+
+.matrix th {
+  font-size:.82rem;
+}
+
+.matrix td {
+  width:17%;
+}
+
+.matrix button {
+  width:100%;
+  text-align:left;
+  line-height:1.2;
+  font-size:.83rem;
+}
+
+button,input,select,textarea {
+  font:inherit;
+}
+
+button,select,input[type=number],textarea {
+  color:var(--ink);
+  background:var(--bg);
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:8px 10px;
+}
+
+button,select,summary {
+  cursor:pointer;
+}
+
+button:hover,button[aria-pressed=true] {
+  border-color:var(--mint);
+}
+
+button[aria-pressed=true] {
+  box-shadow:inset 0 0 0 1px var(--mint);
+  background:#243745;
+}
+
+button.primary {
+  background:var(--mint);
+  color:#102426;
+  font-weight:850;
+}
+
+:focus-visible {
+  outline:2px solid var(--amber);
+  outline-offset:3px;
+}
+
+.safe {
+  color:var(--mint);
+}
+
+.meta {
+  color:var(--amber);
+}
+
+.open {
+  color:var(--red);
+}
+
+.none {
+  color:var(--muted);
+}
+
+.legend,.actions {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px 14px;
+  font-size:.84rem;
+}
+
+.detail {
+  background:#121d26;
+  border-radius:10px;
+  padding:12px;
+}
+
+.readout th {
+  font-size:.85rem;
+  width:44%;
+  color:var(--muted);
+}
+
+.readout td {
+  font-size:.88rem;
+}
+
+.readout tr:last-child>* {
+  border-bottom:0;
+}
+
+label {
+  display:grid;
+  gap:5px;
+  font-weight:650;
+  font-size:.88rem;
+}
+
+input[type=number] {
+  width:100%;
+  min-width:0;
+}
+
+input[type=range] {
+  width:100%;
+  margin:0;
+  accent-color:var(--mint);
+}
+
+.fields,.totals {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:8px;
+}
+
+.totals div {
+  border-top:2px solid var(--line);
+  padding-top:7px;
+}
+
+.totals strong {
+  display:block;
+  font-size:clamp(1.05rem,3vw,1.8rem);
+  font-variant-numeric:tabular-nums;
+}
+
+output {
+  color:var(--mint);
+}
+
+.bar {
+  height:8px;
+  border-radius:8px;
+  background:var(--line);
+  overflow:hidden;
+}
+
+.bar span {
+  display:block;
+  height:100%;
+  background:var(--mint);
+}
+
+summary {
+  font-size:1.25rem;
+  font-weight:750;
+}
+
+details[open] summary {
+  margin-bottom:14px;
+}
+
+.setup {
+  display:grid;
+  gap:10px;
+}
+
+.setup p,.setup li {
+  font-size:.92rem;
+}
+
+.setup ol {
+  margin:0;
+  padding-left:1.4rem;
+}
+
+.setup li+li {
+  margin-top:.5rem;
+}
+
+.copyrow {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+}
+
+.status {
+  min-height:1.5em;
+  color:var(--mint);
+}
+
+[hidden] {
+  display:none!important;
+}
+
+@media(max-width:780px) {
+  main {
+    padding:29px 14px 42px;
+  }
+  .mast {
+    padding-inline:14px;
+  }
+  .cols {
+    grid-template-columns:1fr;
+  }
+  .panel {
+    padding:15px;
+  }
+}
+
+    .lab-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 0 1rem; font-size: .82rem; font-weight: 600; }
+    .lab-nav a { display: inline-flex; align-items: center; min-height: 44px; color: #bbc4c8; text-decoration: none; }
+    .lab-nav a:first-child { color: #91dcbd; margin-right: auto; }
+    .lab-nav a:hover { color: #f4f2ed; text-decoration: underline; text-underline-offset: 4px; }
+    @media (max-width: 380px) { .lab-nav { gap: 0 .6rem; font-size: .76rem; } }
+    @media print { .lab-nav { display:none; } }
+    .lab-nav { margin-inline:auto; max-width:1180px; padding-inline:22px; }
+  /* Episode workspace. Bundled inline so a saved tool works without the hub. */
+@media screen {
+  :root {
+    --lab-paper:#f5f5f0; --lab-muted:#b3bdbd; --lab-green:#94efc0;
+    --lab-line:#343c3d; --lab-panel:#1b2122; --lab-ink:#121617;
+    --lab-ease:cubic-bezier(.22,1,.36,1);
+    --green:var(--lab-green); --mint:var(--lab-green); --muted:var(--lab-muted);
+    --panel:var(--lab-panel); --line:var(--lab-line); --edge:var(--lab-line);
+    --bg:var(--lab-ink); --base:var(--lab-ink);
+    font-size:16px;
+    accent-color:var(--lab-green);
+  }
+  body {background:var(--lab-ink);color:var(--lab-paper);font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+  ::selection {background:var(--lab-green);color:#101916}
+  body .lab-nav,body main,body footer.wrap,body .lab-head {
+    width:min(91%,1300px);margin-inline:auto;max-width:none;padding-inline:0;
+  }
+  body .lab-nav {min-height:70px;border-bottom:1px solid var(--lab-line);gap:20px}
+  .lab-nav a:first-child {color:var(--lab-paper);letter-spacing:-.035em;gap:9px;font-size:1.22rem;font-weight:740}
+  .lab-nav a:first-child svg {width:33px;height:28px;fill:var(--lab-green)}
+  .lab-nav a:hover {color:var(--lab-green);text-decoration:none}
+  .lab-nav a {font-size:.9rem;font-weight:530}
+  .lab-nav .issue {font:500 .75rem ui-monospace,Menlo,monospace;color:var(--lab-muted);letter-spacing:.03em;border-left:1px solid #4e5655;padding-left:14px;margin-left:5px}
+  body .lab-head {display:flex;align-items:center;justify-content:space-between;gap:14px 30px;padding-block:30px 25px;position:static;background:none;border:0;min-height:0}
+  .lab-head .lab-copy {min-width:0;flex:1}
+  body .lab-head h1 {font-size:clamp(2rem,3.85vw,3.8rem);letter-spacing:-.04em;line-height:1.08;max-width:none;text-wrap:balance;font-weight:710;margin:0;color:var(--lab-paper)}
+  .lab-head h1 em {color:var(--lab-green);font:italic 1.03em/1 Georgia,serif;letter-spacing:-.04em}
+  .lab-head .lab-deck {font-size:1rem;color:var(--lab-muted);line-height:1.5;max-width:65ch;margin:10px 0 0}
+  .lab-side {flex:0 1 auto;min-width:0;max-width:40%;text-align:right}
+  .lab-head .lab-side :is(.monitor,.meter,.privacy,.traffic,.network,#network-totals) {
+    color:var(--lab-green);background:none;padding:0;border:none;font:500 .8rem/1.65 ui-monospace,Menlo,monospace;
+    letter-spacing:0;margin:0;white-space:normal;overflow-wrap:anywhere;max-width:100%;
+  }
+  .lab-head .lab-side :is(.alert,.error,.blocked,.warn) {color:#ff9c91}
+  .lab-head .lab-side .monitor-top,.lab-side #network-assets,.lab-side .monitor>small:not([id]) {display:none}
+  .lab-head .lab-side .alert #network-totals {color:inherit}
+  .lab-side .lab-help {margin:7px 0 0;padding:0;border:none;background:none;display:block}
+  .lab-help summary {cursor:pointer;display:inline-flex;align-items:center;gap:9px;color:var(--lab-paper);font-size:.91rem;min-height:38px;list-style:none;font-weight:560}
+  .lab-help summary::-webkit-details-marker {display:none}
+  .lab-help summary::after {content:"";width:7px;height:7px;transform:rotate(45deg);border:solid var(--lab-green);border-width:0 1.6px 1.6px 0;margin:0 4px 4px}
+  .lab-help[open] summary::after {transform:rotate(225deg);margin-block:5px 0}
+  .lab-help ol {margin:4px 0 0;padding:0 0 0 1.4rem;max-width:39ch;font-size:.91rem;line-height:1.5;text-align:left;color:var(--lab-muted)}
+  .lab-help li::marker {color:var(--lab-green)}
+  body main {padding-block:0 48px}
+  main :is(.panel,.section,.controls,.chart,.metric,.result-card,.proof,.results-card) {border-radius:14px}
+  main :is(.panel,.section) {background:var(--lab-panel);border-color:var(--lab-line);padding:clamp(16px,1.65vw,26px)}
+  main h2,main .panel-title {font-size:clamp(1.18rem,1.58vw,1.46rem);line-height:1.25;letter-spacing:-.025em;font-weight:650}
+  main :is(input[type=number],input[type=text],select,textarea) {border-radius:8px;border-color:#445051;background:#111617;color:var(--lab-paper);caret-color:var(--lab-green)}
+  main :is(input[type=number],input[type=text],select) {min-height:42px}
+  main :is(input,textarea,select):focus {border-color:var(--lab-green)}
+  body :focus-visible {outline:2px solid var(--lab-green);outline-offset:3px}
+  main input[type=range] {cursor:ew-resize;accent-color:var(--lab-green)}
+  main button {border-radius:8px}
+  main button.primary {border-color:transparent;background:var(--lab-green);color:#10241a;font-weight:670}
+  main button.primary:enabled:hover {color:#101916;background:#baf7d6}
+  main button:disabled {cursor:not-allowed}
+  main :is(output,.numeric,td) {font-variant-numeric:tabular-nums}
+  main :is(.panel,.section):focus-within {border-color:#557969}
+  @media (max-width:940px) {
+    body .lab-head {display:block;padding-block:22px 15px}
+    .lab-side {text-align:left;max-width:none;margin-top:10px}
+    .lab-side .lab-help {margin:0}
+    .lab-help ol {max-width:none}
+    .lab-head .lab-side :is(.monitor,.meter,.privacy,.traffic,.network,#network-totals) {font-size:.75rem;text-align:left}
+  }
+  @media (max-width:640px) {
+    body .lab-nav {gap:12px;min-height:58px}
+    .lab-nav a:first-child {font-size:1rem;gap:6px}
+    .lab-nav a:first-child svg {width:25px}
+    .lab-nav a {font-size:.81rem}
+    .lab-nav .issue,.lab-nav .handle {display:none}
+    .lab-head .lab-deck {font-size:.94rem;margin-top:8px}
+    main :is(input[type=number],input[type=text],select,textarea) {font-size:16px}
+    main :is(.panel,.section) {padding:14px}
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    main button,.lab-nav a,.lab-help summary::after {transition:color .14s,background-color .15s,border-color .15s,transform .16s var(--lab-ease)}
+    main button:enabled:active {transform:scale(.965)}
+    main :is(.panel,.section) {transition:border-color .18s}
+    .lab-help[open] ol {animation:lab-in .22s var(--lab-ease)}
+    @keyframes lab-in {from {opacity:.55;transform:translateY(-5px)}}
+  }
+}
+@media print { .lab-help {display:none} }
+@media screen {
+  body main,body main.wrap,body .lab-head,body footer.wrap {width:min(91%,1300px);padding-inline:0;max-width:none}
+  body main,body main.wrap {padding-top:0}
+  body main > :first-child:not(.column) {margin-top:0}
+  body .lab-head > div {display:block;margin:0;padding:0;max-width:none}
+  body .lab-head .lab-side {max-width:40%}
+  .lab-head .lab-side :is(#network-online,#network-assets) {font-size:.75rem}
+  .lab-side .lab-help[open] {color:var(--lab-muted)}
+  main label:has(>select) {min-width:0;grid-template-columns:minmax(0,1fr)}
+  main select {min-width:0;width:100%;max-width:100%}
+  main .tab-list button {border-radius:0}
+  main .tab-list button:hover {color:var(--lab-green)}
+  main :is(.drop,.drop-zone,.file-button):focus-within {border-color:var(--lab-green)}
+  main .file-button:focus-within {outline:2px solid var(--lab-green);outline-offset:4px}
+  main .drop,main .migrator .drop-zone {padding:26px 12px;border-radius:12px;background:#131a19}
+  main .drop.dragging,main .migrator .drop-zone.dragging {background:#223e32;border-color:var(--lab-green)}
+  main .samples button[aria-pressed=true] {background:#213e32;border-color:var(--lab-green)}
+  main .samples button:hover {border-color:var(--lab-green)}
+  main :is(.metric,.controls,.chart) {font-variant-numeric:tabular-nums}
+  @media (max-width:940px) {
+    body .lab-head .lab-side {max-width:100%;margin-top:10px}
+    body .lab-head h1 {overflow-wrap:anywhere}
+  }
+  @media(max-width:480px) {
+    main .migrator,main .audit-grid {grid-template-columns:minmax(0,1fr)}
+    main .tab-list {gap:4px}
+    main .tab-list button {flex:1;font-size:.85rem}
+    main .fields:has(#renewal) {grid-template-columns:1fr}
+  }
+}
+.lab-help .lab-network {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--lab-line);padding-top:12px;margin:16px 0 4px}
+.lab-help .lab-network h2 {font-size:.88rem;margin:0;letter-spacing:0}
+.lab-help #network-assets {display:block;overflow-wrap:anywhere}
+.lab-help>small {font-size:.79rem}
+  
+  /* Episode-specific workspace */
+  @media screen {
+    :root { --lab-green:#7cceff; --lab-ink:#101727; --lab-panel:#17243b }
+    body .lab-nav a:first-child svg {fill:var(--lab-green)}
+    .lab-head h1 em {color:var(--lab-green)}
+    
+    :root {--lab-line:#314764}
+    .packet-route {display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:18px 20px;background:#0e182a;border-radius:8px;margin-block:15px;color:#abdfff;font-size:.95rem}
+    .packet-route i {flex:1;min-width:45px;max-width:220px;height:2px;background:#385774;position:relative}
+    .packet-route i::after {content:"";position:absolute;right:0;top:-4px;width:10px;height:10px;border-radius:50%;background:#7cceff}
+    .packet-route:has(.none) i {background:none;border-bottom:2px dashed #71809a}
+    .packet-route:has(.none) i::after {display:none}
+    #dns-readout {margin-left:auto;max-width:100%;font-weight:630}
+    main .matrix button {border-radius:6px;min-height:42px}
+    main .matrix button[aria-pressed=true] {border-color:#a9dcff;outline:2px solid #a9dcff;outline-offset:-2px;background:#233f5c}
+    #detail {background:#0e182a;border:0;padding:18px}
+    @media(min-width:1150px) {
+      main section[aria-labelledby=matrix-heading] {display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px 24px}
+      #matrix-heading,.packet-route,main section[aria-labelledby=matrix-heading]>.sub {grid-column:1/-1;margin:0}
+      main .scroll {grid-column:1;min-width:0}
+      main .legend {grid-column:1}
+      #detail {grid-column:2;grid-row:3/5;margin:0}
+    }
+    @media(prefers-reduced-motion:no-preference) {
+      #detail table {animation:lab-in .24s ease-out}
+      .packet-route:has(.safe) i::after {animation:packet .48s ease-out}
+      .packet-route:has(.open) i::after {animation:packet-open .48s ease-out}
+      @keyframes packet {from{right:95%}}
+      @keyframes packet-open {from{right:95%}}
+    }
+    @media(max-width:650px){.packet-route {padding:14px;gap:10px;font-size:.86rem}#dns-readout {flex-basis:100%;margin:0}}
+
+  }
+</style>
+</head>
+<body>
+  <nav class="lab-nav" aria-label="Zero Myth Lab">
+    <a href="https://yoxm.github.io/#ep08" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 48 36" aria-hidden="true"><path d="M7 2h36l-4 8-23 16h22l-4 8H0l4-8 23-16H3zM24 22l19-13-6 13z"/></svg>Zero Myth Lab<span class="issue">EP 08</span></a>
+    <a href="https://www.youtube.com/@ZeroMythLabs" target="_blank" rel="noopener noreferrer">YouTube ↗</a>
+    <a href="https://x.com/yooeyou" target="_blank" rel="noopener noreferrer">X<span class="handle">&nbsp;@yooeyou</span> ↗</a>
+  </nav>
+
+<header class="lab-head">
+    <div class="lab-copy">
+      <h1>VPN vs. <em>encrypted DNS</em></h1>
+      <p class="lab-deck">Choose a connection and an observer to see which parts of a request are visible.</p>
+    </div>
+    <div class="lab-side">
+      <span class="meter" id="network" role="status">Outbound requests: 0 · Bytes uploaded: 0 B</span>
+      <details class="lab-help">
+        <summary>How to use</summary>
+        <ol><li>Select a cell in the visibility matrix.</li><li>Read what the observer sees and compare another connection.</li><li>Check introductory rates against renewal costs.</li></ol>
+      </details>
+    </div>
+  </header>
+  <main>
+  
+  <section class="panel" aria-labelledby="matrix-heading">
+    <h2 id="matrix-heading">Who sees your DNS lookup?</h2>
+    <div class="packet-route" aria-label="Selected observer">
+        <span>Browser</span><i aria-hidden="true"></i><strong id="observer-name"></strong>
+        <span id="dns-readout"></span>
+      </div>
+      <div class="scroll" role="region" aria-label="Connection and observer matrix" tabindex="0"><table class="matrix" id="matrix"></table></div>
+    <div class="legend"><span class="safe">● Encrypted / hidden</span><span class="meta">● Metadata / conditional</span><span class="open">● Visible</span><span class="none">○ Outside the route</span></div>
+    <div class="detail" id="detail" aria-live="polite"></div>
+    <p class="sub">Model assumes valid certificates and full-tunnel VPN with VPN DNS. Encrypted DNS protects the link to the resolver, which still receives the query. The destination IP stays visible without a tunnel. ECH can hide the inner server name when supported.</p>
+  </section>
+  <div class="cols">
+    <section class="panel" aria-labelledby="price-heading">
+      <h2 id="price-heading">VPN intro vs. auto-renewal</h2>
+      <label>Price preset<select id="preset"></select></label>
+      <div class="fields" id="plan-fields">
+        <label>Intro $/mo<input id="intro" type="number" min="0" max="999" step=".01" inputmode="decimal"></label>
+        <label>Intro months<input id="term" type="number" min="1" max="120" step="1" inputmode="numeric"></label>
+        <label>Renewal $/mo<input id="renewal" type="number" min="0" max="999" step=".01" inputmode="decimal"></label>
+      </div>
+      <label for="years">Holding horizon <output id="years-value" for="years"></output></label>
+      <input id="years" type="range" min="1" max="10" value="5">
+      <p id="formula" class="sub" aria-live="polite"></p>
+      <div class="totals" aria-live="polite"><div><small>VPN spend</small><strong id="vpn-cost"></strong></div><div><small>DoH spend</small><strong id="doh-cost">$0.00</strong></div><div><small>Difference</small><strong class="safe" id="savings"></strong></div></div>
+      <small>Preset prices are episode snapshots. The intro is charged upfront and renewals are charged in 12-month blocks. Taxes and exchange-rate changes are excluded.</small>
+    </section>
+    <section class="panel" aria-labelledby="travel-heading">
+      <h2 id="travel-heading">Hostile network / travel days per year</h2>
+      <label for="days">Days on restricted or hostile networks <output id="days-value" for="days"></output></label>
+      <input id="days" type="range" min="0" max="90" value="0">
+      <div class="bar" aria-hidden="true"><span id="travel-bar"></span></div>
+      <p id="travel-plan" aria-live="polite"></p>
+      <small>Travel estimate groups days into 30-day passes. Separate trips may require separate passes. VPN access and streaming availability vary. Complete captive-portal sign-in before enabling a tunnel.</small>
+    </section>
+  </div>
+  <details class="panel" id="drawer">
+    <summary>30-second $0 encrypted DNS setup</summary>
+    <div class="setup">
+      <label>Resolver<select id="resolver"><option value="cloudflare">Cloudflare · 1.1.1.1</option><option value="quad9">Quad9 · 9.9.9.9</option></select></label>
+      <div class="copyrow"><code id="endpoint"></code><button type="button" id="copy-endpoint">Copy DoH endpoint</button></div>
+      <div class="copyrow"><code id="hostname"></code><button type="button" id="copy-hostname">Copy Android hostname</button></div>
+      <ol>
+        <li><strong>Chrome / Brave.</strong> Settings → Privacy and security → Security → Use secure DNS. Choose a provider or paste the DoH endpoint as a custom provider.</li>
+        <li><strong>Firefox.</strong> Settings → Privacy &amp; Security → DNS over HTTPS. Choose Max Protection for an explicit failure if your resolver is unavailable, then enter the custom endpoint.</li>
+        <li><strong>Windows 11.</strong> Settings → Network &amp; internet → Wi-Fi or Ethernet → DNS server assignment → Edit → Manual. Enable IPv4, enter <code id="resolver-ip"></code> and set DNS over HTTPS to On (manual template). Paste the endpoint and leave plaintext fallback off for this test. Configure IPv6 too if your network uses it.</li>
+        <li><strong>Android.</strong> Settings → Network &amp; internet → Private DNS → Private DNS provider hostname. Paste the hostname and save. This hostname setting can use encrypted DNS over TLS.</li>
+        <li><strong>macOS / iOS.</strong> For device-wide coverage, obtain the provider's trusted encrypted DNS configuration profile and review it before installing. On macOS, open it and confirm under System Settings → General → Device Management. On iOS, open it and confirm in Settings → Profile Downloaded or General → VPN &amp; Device Management. For browser-only coverage on macOS, use the browser option above.</li>
+      </ol>
+      <small>Setting a bare DNS IP alone leaves encryption unspecified. On managed devices, follow your administrator's DNS policy.</small>
+      <textarea id="manual-copy" rows="2" hidden readonly aria-label="Value to copy manually"></textarea>
+      <p id="copy-status" class="status" role="status"></p>
+    </div>
+  </details>
+  <div class="actions"><button type="button" class="primary" id="export">Export Local Audit JSON</button><small id="export-status" role="status"></small></div>
+</main>
+<script id="ground-truth" type="application/json">
+{
+  "episode": "ep08_vpn_vs_dns",
+  "verified_at_utc": "2026-12-26",
+  "primary_sources": [
+    "IETF RFC 8446 — The Transport Layer Security (TLS) Protocol Version 1.3 (assets/docs/ietf_rfc8446_tls13.txt)",
+    "IETF RFC 8484 — DNS Queries over HTTPS (DoH) (assets/docs/ietf_rfc8484_dns_over_https.txt)",
+    "U.S. CISA — Encrypted DNS Implementation Guidance, May 2024 (assets/docs/cisa_encrypted_dns_guidance.pdf)",
+    "Consumer Reports Digital Lab & UMich VPNalyzer — VPN Permission & Privacy White Paper (assets/docs/consumer_reports_vpn_white_paper.pdf)",
+    "Google Transparency Report — HTTPS Encryption on the Web (Chrome Platform Telemetry: 95%–99% encrypted page loads)"
+  ],
+  "web_https_baseline": {
+    "google_chrome_https_share_us_pct": 98,
+    "google_chrome_https_share_macos_pct": 99,
+    "google_chrome_https_share_windows_pct": 98,
+    "google_chrome_https_share_android_pct": 96,
+    "global_floor_pct": 95,
+    "consumer_reports_vpns_screened": 51,
+    "consumer_reports_vpns_deep_audited": 16
+  },
+  "packet_visibility_matrix": {
+    "fields_tested": [
+      "passwords_forms_and_page_body",
+      "full_url_path_and_query_string",
+      "plaintext_udp53_dns_query",
+      "destination_domain_sni_or_server_ip",
+      "user_real_ip_and_coarse_location",
+      "login_cookies_and_browser_fingerprint",
+      "verified_billing_card_identity"
+    ],
+    "modes": {
+      "plain_http_legacy": {
+        "label": "Plain HTTP (Port 80 + Plain DNS)",
+        "annual_cost_usd": 0,
+        "share_of_modern_sensitive_sites_pct": 0,
+        "observers": {
+          "cafe_wifi_router": {
+            "passwords_forms_and_page_body": "VISIBLE_AND_MODIFIABLE",
+            "full_url_path_and_query_string": "VISIBLE",
+            "plaintext_udp53_dns_query": "VISIBLE",
+            "destination_domain_sni_or_server_ip": "VISIBLE",
+            "user_real_ip_and_coarse_location": "LOCAL_CAFE_IP",
+            "login_cookies_and_browser_fingerprint": "SESSION_COOKIES_EXPOSED",
+            "verified_billing_card_identity": "HIDDEN"
+          },
+          "local_isp": {
+            "passwords_forms_and_page_body": "VISIBLE",
+            "full_url_path_and_query_string": "VISIBLE",
+            "plaintext_udp53_dns_query": "VISIBLE",
+            "destination_domain_sni_or_server_ip": "VISIBLE",
+            "user_real_ip_and_coarse_location": "VISIBLE_SUBSCRIBER",
+            "login_cookies_and_browser_fingerprint": "SESSION_COOKIES_EXPOSED",
+            "verified_billing_card_identity": "VISIBLE_AT_HOME_ISP"
+          },
+          "commercial_vpn_server": {
+            "status": "NOT_IN_PATH"
+          },
+          "target_website": {
+            "passwords_forms_and_page_body": "VISIBLE",
+            "full_url_path_and_query_string": "VISIBLE",
+            "plaintext_udp53_dns_query": "HIDDEN",
+            "destination_domain_sni_or_server_ip": "SELF",
+            "user_real_ip_and_coarse_location": "VISIBLE",
+            "login_cookies_and_browser_fingerprint": "VISIBLE",
+            "verified_billing_card_identity": "IF_PURCHASING"
+          }
+        }
+      },
+      "https_tls13_default_dns": {
+        "label": "Default HTTPS (TLS 1.3 RFC 8446 + Plain UDP/53 DNS)",
+        "annual_cost_usd": 0,
+        "observers": {
+          "cafe_wifi_router": {
+            "passwords_forms_and_page_body": "ENCRYPTED_AEAD_TLS13",
+            "full_url_path_and_query_string": "ENCRYPTED_AEAD_TLS13",
+            "plaintext_udp53_dns_query": "VISIBLE_DOMAIN_ONLY",
+            "destination_domain_sni_or_server_ip": "VISIBLE_SNI_AND_IP",
+            "user_real_ip_and_coarse_location": "LOCAL_CAFE_LAN_MAC",
+            "login_cookies_and_browser_fingerprint": "ENCRYPTED_AEAD_TLS13",
+            "verified_billing_card_identity": "ENCRYPTED_AEAD_TLS13"
+          },
+          "local_isp": {
+            "passwords_forms_and_page_body": "ENCRYPTED_AEAD_TLS13",
+            "full_url_path_and_query_string": "ENCRYPTED_AEAD_TLS13",
+            "plaintext_udp53_dns_query": "VISIBLE_DOMAIN_ONLY",
+            "destination_domain_sni_or_server_ip": "VISIBLE_SNI_AND_IP",
+            "user_real_ip_and_coarse_location": "VISIBLE_SUBSCRIBER",
+            "login_cookies_and_browser_fingerprint": "ENCRYPTED_AEAD_TLS13",
+            "verified_billing_card_identity": "VISIBLE_SUBSCRIBER_ACCOUNT"
+          },
+          "commercial_vpn_server": {
+            "status": "NOT_IN_PATH"
+          },
+          "target_website": {
+            "passwords_forms_and_page_body": "VISIBLE_ENDPOINT",
+            "full_url_path_and_query_string": "VISIBLE_ENDPOINT",
+            "plaintext_udp53_dns_query": "HIDDEN",
+            "destination_domain_sni_or_server_ip": "SELF",
+            "user_real_ip_and_coarse_location": "VISIBLE",
+            "login_cookies_and_browser_fingerprint": "VISIBLE",
+            "verified_billing_card_identity": "IF_LOGGED_IN"
+          }
+        }
+      },
+      "https_tls13_plus_free_doh": {
+        "label": "HTTPS + Free Encrypted DNS (1.1.1.1 / Quad9 DoH RFC 8484)",
+        "annual_cost_usd": 0,
+        "setup_time_seconds": 30,
+        "observers": {
+          "cafe_wifi_router": {
+            "passwords_forms_and_page_body": "ENCRYPTED_AEAD_TLS13",
+            "full_url_path_and_query_string": "ENCRYPTED_AEAD_TLS13",
+            "plaintext_udp53_dns_query": "ENCRYPTED_DOH_PORT_443 (BLOCKS_ROUTER_DNS_SPOOFING)",
+            "destination_domain_sni_or_server_ip": "DEST_IP_VISIBLE (SNI_HIDDEN_WHEN_ECH_ENABLED)",
+            "user_real_ip_and_coarse_location": "LOCAL_CAFE_LAN_MAC",
+            "login_cookies_and_browser_fingerprint": "ENCRYPTED_AEAD_TLS13",
+            "verified_billing_card_identity": "ENCRYPTED_AEAD_TLS13"
+          },
+          "local_isp": {
+            "passwords_forms_and_page_body": "ENCRYPTED_AEAD_TLS13",
+            "full_url_path_and_query_string": "ENCRYPTED_AEAD_TLS13",
+            "plaintext_udp53_dns_query": "ENCRYPTED_DOH_TO_RESOLVER",
+            "destination_domain_sni_or_server_ip": "DEST_IP_VISIBLE (SNI_HIDDEN_WHEN_ECH_ENABLED)",
+            "user_real_ip_and_coarse_location": "VISIBLE_SUBSCRIBER",
+            "login_cookies_and_browser_fingerprint": "ENCRYPTED_AEAD_TLS13",
+            "verified_billing_card_identity": "VISIBLE_SUBSCRIBER_ACCOUNT"
+          },
+          "commercial_vpn_server": {
+            "status": "NOT_IN_PATH ($0_TRUST_EXPOSURE)"
+          },
+          "target_website": {
+            "passwords_forms_and_page_body": "VISIBLE_ENDPOINT",
+            "full_url_path_and_query_string": "VISIBLE_ENDPOINT",
+            "plaintext_udp53_dns_query": "HIDDEN",
+            "destination_domain_sni_or_server_ip": "SELF",
+            "user_real_ip_and_coarse_location": "VISIBLE",
+            "login_cookies_and_browser_fingerprint": "VISIBLE",
+            "verified_billing_card_identity": "IF_LOGGED_IN"
+          }
+        }
+      },
+      "https_plus_commercial_vpn_12mo": {
+        "label": "HTTPS + Commercial $12/mo VPN Tunnel",
+        "annual_cost_usd": 143.88,
+        "observers": {
+          "cafe_wifi_router": {
+            "passwords_forms_and_page_body": "ENCRYPTED_TUNNEL_PLUS_TLS13",
+            "full_url_path_and_query_string": "ENCRYPTED_TUNNEL_PLUS_TLS13",
+            "plaintext_udp53_dns_query": "TUNNELED_TO_VPN",
+            "destination_domain_sni_or_server_ip": "ONLY_VPN_ENTRY_IP_VISIBLE",
+            "user_real_ip_and_coarse_location": "LOCAL_CAFE_LAN_MAC",
+            "login_cookies_and_browser_fingerprint": "ENCRYPTED_TUNNEL_PLUS_TLS13",
+            "verified_billing_card_identity": "ENCRYPTED_TUNNEL_PLUS_TLS13"
+          },
+          "local_isp": {
+            "passwords_forms_and_page_body": "ENCRYPTED_TUNNEL_PLUS_TLS13",
+            "full_url_path_and_query_string": "ENCRYPTED_TUNNEL_PLUS_TLS13",
+            "plaintext_udp53_dns_query": "TUNNELED_TO_VPN",
+            "destination_domain_sni_or_server_ip": "ONLY_VPN_ENTRY_IP_AND_BYTE_TIMING",
+            "user_real_ip_and_coarse_location": "VISIBLE_SUBSCRIBER",
+            "login_cookies_and_browser_fingerprint": "ENCRYPTED_TUNNEL_PLUS_TLS13",
+            "verified_billing_card_identity": "VISIBLE_SUBSCRIBER_ACCOUNT"
+          },
+          "commercial_vpn_server": {
+            "passwords_forms_and_page_body": "ENCRYPTED_BY_HTTPS_NOT_BY_VPN",
+            "full_url_path_and_query_string": "ENCRYPTED_BY_HTTPS_NOT_BY_VPN",
+            "plaintext_udp53_dns_query": "VISIBLE_TO_VPN_DNS_RESOLVER",
+            "destination_domain_sni_or_server_ip": "VISIBLE_ALL_DEST_IPS_AND_SNI",
+            "user_real_ip_and_coarse_location": "VISIBLE_REAL_HOME_OR_CAFE_IP",
+            "login_cookies_and_browser_fingerprint": "ENCRYPTED_BY_HTTPS",
+            "verified_billing_card_identity": "VISIBLE_ON_CREDIT_CARD_SUBSCRIPTION"
+          },
+          "target_website": {
+            "passwords_forms_and_page_body": "VISIBLE_ENDPOINT",
+            "full_url_path_and_query_string": "VISIBLE_ENDPOINT",
+            "plaintext_udp53_dns_query": "HIDDEN",
+            "destination_domain_sni_or_server_ip": "SELF",
+            "user_real_ip_and_coarse_location": "MASKED_TO_SHARED_VPN_EXIT_IP",
+            "login_cookies_and_browser_fingerprint": "STILL_100_PCT_VISIBLE (COOKIES_LOGIN_FINGERPRINT)",
+            "verified_billing_card_identity": "IF_LOGGED_IN"
+          }
+        }
+      }
+    }
+  },
+  "vpn_auto_renewal_pricing_math": {
+    "industry_standard_11_99_renewal": {
+      "intro_promo_monthly_usd": 2.99,
+      "intro_term_months": 24,
+      "intro_billed_upfront_usd": 71.76,
+      "renewal_effective_monthly_usd": 11.99,
+      "renewal_annual_charge_usd": 143.88,
+      "renewal_price_comparison_basis": "Effective monthly rates ($2.99 intro to $11.99 renewal). The $71.76 prepaid charge covers 24 months; the $143.88 renewal charge covers 12 months.",
+      "renewal_price_jump_multiplier": 4.01,
+      "renewal_price_jump_percent": 301,
+      "five_year_total_usd": 503.4,
+      "year_by_year": [
+        {
+          "year": 1,
+          "billed_this_year_usd": 71.76,
+          "cumulative_paid_usd": 71.76,
+          "effective_monthly_so_far_usd": 5.98
+        },
+        {
+          "year": 2,
+          "billed_this_year_usd": 0,
+          "cumulative_paid_usd": 71.76,
+          "effective_monthly_so_far_usd": 2.99
+        },
+        {
+          "year": 3,
+          "billed_this_year_usd": 143.88,
+          "cumulative_paid_usd": 215.64,
+          "effective_monthly_so_far_usd": 5.99
+        },
+        {
+          "year": 4,
+          "billed_this_year_usd": 143.88,
+          "cumulative_paid_usd": 359.52,
+          "effective_monthly_so_far_usd": 7.49
+        },
+        {
+          "year": 5,
+          "billed_this_year_usd": 143.88,
+          "cumulative_paid_usd": 503.4,
+          "effective_monthly_so_far_usd": 8.39
+        }
+      ]
+    },
+    "industry_high_tier_14_99_renewal": {
+      "intro_promo_monthly_usd": 2.99,
+      "intro_term_months": 24,
+      "intro_billed_upfront_usd": 71.76,
+      "renewal_effective_monthly_usd": 14.99,
+      "renewal_annual_charge_usd": 179.88,
+      "renewal_price_jump_multiplier": 5.01,
+      "renewal_price_jump_percent": 401.3,
+      "five_year_total_usd": 611.4,
+      "year_by_year": [
+        {
+          "year": 1,
+          "billed_this_year_usd": 71.76,
+          "cumulative_paid_usd": 71.76,
+          "effective_monthly_so_far_usd": 5.98
+        },
+        {
+          "year": 2,
+          "billed_this_year_usd": 0,
+          "cumulative_paid_usd": 71.76,
+          "effective_monthly_so_far_usd": 2.99
+        },
+        {
+          "year": 3,
+          "billed_this_year_usd": 179.88,
+          "cumulative_paid_usd": 251.64,
+          "effective_monthly_so_far_usd": 6.99
+        },
+        {
+          "year": 4,
+          "billed_this_year_usd": 179.88,
+          "cumulative_paid_usd": 431.52,
+          "effective_monthly_so_far_usd": 8.99
+        },
+        {
+          "year": 5,
+          "billed_this_year_usd": 179.88,
+          "cumulative_paid_usd": 611.4,
+          "effective_monthly_so_far_usd": 10.19
+        }
+      ]
+    },
+    "straight_monthly_12_99_no_lockin_5yr_usd": 779.4,
+    "named_provider_2025_2026_benchmarks": {
+      "nordvpn_basic": {
+        "intro_promo_monthly_usd": 3.39,
+        "intro_term_months": 24,
+        "intro_billed_upfront_usd": 81.36,
+        "renewal_effective_monthly_usd": 11.59,
+        "renewal_annual_charge_usd": 139.08,
+        "renewal_price_jump_multiplier": 3.42,
+        "renewal_price_jump_percent": 241.9,
+        "five_year_total_usd": 498.6,
+        "year_by_year": [
+          {
+            "year": 1,
+            "billed_this_year_usd": 81.36,
+            "cumulative_paid_usd": 81.36,
+            "effective_monthly_so_far_usd": 6.78
+          },
+          {
+            "year": 2,
+            "billed_this_year_usd": 0,
+            "cumulative_paid_usd": 81.36,
+            "effective_monthly_so_far_usd": 3.39
+          },
+          {
+            "year": 3,
+            "billed_this_year_usd": 139.08,
+            "cumulative_paid_usd": 220.44,
+            "effective_monthly_so_far_usd": 6.12
+          },
+          {
+            "year": 4,
+            "billed_this_year_usd": 139.08,
+            "cumulative_paid_usd": 359.52,
+            "effective_monthly_so_far_usd": 7.49
+          },
+          {
+            "year": 5,
+            "billed_this_year_usd": 139.08,
+            "cumulative_paid_usd": 498.6,
+            "effective_monthly_so_far_usd": 8.31
+          }
+        ]
+      },
+      "nordvpn_complete_bundle": {
+        "intro_promo_monthly_usd": 5.39,
+        "intro_term_months": 24,
+        "intro_billed_upfront_usd": 129.36,
+        "renewal_effective_monthly_usd": 18.29,
+        "renewal_annual_charge_usd": 219.48,
+        "renewal_price_jump_multiplier": 3.39,
+        "renewal_price_jump_percent": 239.3,
+        "five_year_total_usd": 787.8,
+        "year_by_year": [
+          {
+            "year": 1,
+            "billed_this_year_usd": 129.36,
+            "cumulative_paid_usd": 129.36,
+            "effective_monthly_so_far_usd": 10.78
+          },
+          {
+            "year": 2,
+            "billed_this_year_usd": 0,
+            "cumulative_paid_usd": 129.36,
+            "effective_monthly_so_far_usd": 5.39
+          },
+          {
+            "year": 3,
+            "billed_this_year_usd": 219.48,
+            "cumulative_paid_usd": 348.84,
+            "effective_monthly_so_far_usd": 9.69
+          },
+          {
+            "year": 4,
+            "billed_this_year_usd": 219.48,
+            "cumulative_paid_usd": 568.32,
+            "effective_monthly_so_far_usd": 11.84
+          },
+          {
+            "year": 5,
+            "billed_this_year_usd": 219.48,
+            "cumulative_paid_usd": 787.8,
+            "effective_monthly_so_far_usd": 13.13
+          }
+        ]
+      },
+      "surfshark_one": {
+        "intro_promo_monthly_usd": 2.69,
+        "intro_term_months": 24,
+        "intro_billed_upfront_usd": 64.56,
+        "renewal_effective_monthly_usd": 8.25,
+        "renewal_annual_charge_usd": 99,
+        "renewal_price_jump_multiplier": 3.07,
+        "renewal_price_jump_percent": 206.7,
+        "five_year_total_usd": 361.56,
+        "year_by_year": [
+          {
+            "year": 1,
+            "billed_this_year_usd": 64.56,
+            "cumulative_paid_usd": 64.56,
+            "effective_monthly_so_far_usd": 5.38
+          },
+          {
+            "year": 2,
+            "billed_this_year_usd": 0,
+            "cumulative_paid_usd": 64.56,
+            "effective_monthly_so_far_usd": 2.69
+          },
+          {
+            "year": 3,
+            "billed_this_year_usd": 99,
+            "cumulative_paid_usd": 163.56,
+            "effective_monthly_so_far_usd": 4.54
+          },
+          {
+            "year": 4,
+            "billed_this_year_usd": 99,
+            "cumulative_paid_usd": 262.56,
+            "effective_monthly_so_far_usd": 5.47
+          },
+          {
+            "year": 5,
+            "billed_this_year_usd": 99,
+            "cumulative_paid_usd": 361.56,
+            "effective_monthly_so_far_usd": 6.03
+          }
+        ]
+      },
+      "expressvpn_advanced_annual_renewal_usd": 119.95,
+      "expressvpn_pro_annual_renewal_usd": 199.95,
+      "mullvad_flat_monthly_pay_as_needed": {
+        "monthly_eur": 5,
+        "approx_monthly_usd": 5.4,
+        "renewal_price_jump_percent": 0,
+        "two_travel_months_per_year_5yr_total_usd": 54
+      },
+      "free_os_encrypted_dns_doh_1_1_1_1_or_quad9": {
+        "five_year_total_usd": 0,
+        "five_year_savings_vs_11_99_renewal_usd": 503.4,
+        "five_year_savings_vs_14_99_renewal_usd": 611.4
+      }
+    }
+  },
+  "honest_when_vpn_helps_vs_useless": {
+    "actually_useful_scenarios": [
+      "Bypassing restrictive captive portals / firewall blocks on hotel, campus, or airline Wi-Fi",
+      "Accessing home-country streaming or regional content while traveling abroad",
+      "Hiding destination IP addresses from a hostile or censoring local ISP / authoritarian network",
+      "Encrypted WireGuard/Tailscale mesh back to your own home LAN ($0 self-hosted)"
+    ],
+    "zero_protection_myths_sold_in_ads": [
+      "Protecting passwords sent over HTTPS to a certificate-verified target site from passive on-path eavesdropping, including on airport Wi-Fi",
+      "Making you anonymous to Google, Meta, Amazon, or data brokers while logged in or carrying browser cookies/fingerprints",
+      "Protecting you from phishing links, malicious downloads, or infostealer malware"
+    ]
+  }
+}
+</script>
+<script>
+"use strict";
+const ground = JSON.parse(document.getElementById("ground-truth").textContent);
+const matrix = ground.packet_visibility_matrix;
+const pricing = ground.vpn_auto_renewal_pricing_math;
+const named = pricing.named_provider_2025_2026_benchmarks;
+const travel = named.mullvad_flat_monthly_pay_as_needed;
+const modes = {
+  plain_http_legacy:"Plain HTTP",
+  https_tls13_default_dns:"Default HTTPS TLS 1.3",
+  https_tls13_plus_free_doh:"HTTPS + Free DoH",
+  https_plus_commercial_vpn_12mo:"HTTPS + $12/mo Commercial VPN"
+};
+const observers = {
+  cafe_wifi_router:"Cafe Wi-Fi router",
+  local_isp:"Local ISP",
+  commercial_vpn_server:"VPN server",
+  target_website:"Target website / trackers"
+};
+const fieldNames = ["Passwords, forms & body","Full URL path & query","Plaintext UDP/53 DNS","SNI / destination IP","Real IP / coarse location","Cookies / browser fingerprint","Billing / account identity"];
+const presets = {
+  standard:["$2.99 intro / $11.99 renewal", pricing.industry_standard_11_99_renewal],
+  high:["High-tier · $14.99 renewal", pricing.industry_high_tier_14_99_renewal],
+  basic:["NordVPN Basic · $139.08/yr renewal", named.nordvpn_basic],
+  complete:["NordVPN Complete · $219.48/yr renewal", named.nordvpn_complete_bundle],
+  surfshark:["Surfshark One · $99.00/yr renewal", named.surfshark_one],
+  travel:["Mullvad · €5 flat travel pass", null],
+  custom:["Custom plan", null]
+};
+const resolvers = {
+  cloudflare:{ip:"1.1.1.1", domain:"cloudflare-dns.com", host:"one.one.one.one"},
+  quad9:{ip:"9.9.9.9", domain:"dns.quad9.net", host:"dns.quad9.net"}
+};
+const cents = amount => Math.round(Number(amount) * 100);
+const money = amount => "$" + (amount / 100).toFixed(2);
+function renewalCost(intro, term, renewal, months) {
+  const renewalMonths = Math.ceil(Math.max(0, months - term) / 12) * 12;
+  return {renewalMonths, total: intro * term + renewal * renewalMonths};
+}
+function travelCost(days, years) {
+  const passes = Math.ceil(days / 30);
+  return {passes, total: passes * cents(travel.approx_monthly_usd) * years};
+}
+function statusFor(mode, observer, field) {
+  const cell = matrix.modes[mode].observers[observer];
+  return cell.status || cell[field];
+}
+const descriptions = {
+  VISIBLE_AND_MODIFIABLE:"Readable and editable",
+  VISIBLE_DOMAIN_ONLY:"Domain readable",
+  VISIBLE_SNI_AND_IP:"Server name + destination IP",
+  LOCAL_CAFE_IP:"Local network IP",
+  LOCAL_CAFE_LAN_MAC:"Local network address / MAC",
+  VISIBLE_SUBSCRIBER:"ISP subscriber / connection",
+  VISIBLE_AT_HOME_ISP:"Subscriber identity if on home ISP",
+  VISIBLE_SUBSCRIBER_ACCOUNT:"ISP already knows its subscriber account",
+  VISIBLE_ENDPOINT:"Readable by the HTTPS endpoint",
+  SELF:"Site sees its own hostname",
+  IF_PURCHASING:"Conditional on a purchase",
+  IF_LOGGED_IN:"Conditional on account data on file",
+  ENCRYPTED_AEAD_TLS13:"Encrypted by TLS 1.3",
+  "ENCRYPTED_DOH_PORT_443 (BLOCKS_ROUTER_DNS_SPOOFING)":"Encrypted to DoH resolver",
+  ENCRYPTED_DOH_TO_RESOLVER:"Encrypted to DoH resolver",
+  "DEST_IP_VISIBLE (SNI_HIDDEN_WHEN_ECH_ENABLED)":"Destination IP visible · inner SNI hidden with ECH",
+  ENCRYPTED_TUNNEL_PLUS_TLS13:"TLS inside encrypted VPN tunnel",
+  TUNNELED_TO_VPN:"Inside VPN tunnel",
+  ONLY_VPN_ENTRY_IP_VISIBLE:"VPN entry IP visible",
+  ONLY_VPN_ENTRY_IP_AND_BYTE_TIMING:"VPN entry IP + traffic timing / size",
+  ENCRYPTED_BY_HTTPS_NOT_BY_VPN:"Still encrypted by HTTPS",
+  ENCRYPTED_BY_HTTPS:"Still encrypted by HTTPS",
+  VISIBLE_TO_VPN_DNS_RESOLVER:"Readable by VPN DNS resolver",
+  VISIBLE_ALL_DEST_IPS_AND_SNI:"Destination IP and plaintext SNI if sent",
+  VISIBLE_REAL_HOME_OR_CAFE_IP:"Original public IP",
+  VISIBLE_ON_CREDIT_CARD_SUBSCRIPTION:"Billing identity if paid by card",
+  MASKED_TO_SHARED_VPN_EXIT_IP:"Shared VPN exit IP",
+  "STILL_100_PCT_VISIBLE (COOKIES_LOGIN_FINGERPRINT)":"Cookies, login and fingerprint still visible"
+};
+function tone(status) {
+  if (status.startsWith("NOT_IN_PATH")) return "none";
+  if (/^(ENCRYPTED|HIDDEN|TUNNELED)/.test(status)) return "safe";
+  if (/^(DEST_IP|ONLY_|LOCAL_|MASKED_|IF_|SELF|VISIBLE_SUBSCRIBER|VISIBLE_AT_HOME)/.test(status)) return "meta";
+  return "open";
+}
+let selected = ["https_tls13_default_dns","cafe_wifi_router"];
+const $ = id => document.getElementById(id);
+const make = (tag, copy) => {
+  const node = document.createElement(tag);
+  if (copy !== undefined) node.textContent = copy;
+  return node;
+};
+const buttons = [];
+function selectCell(mode, observer) {
+  selected = [mode, observer];
+  const dnsStatus = statusFor(mode, observer, "plaintext_udp53_dns_query");
+  $("observer-name").textContent = observers[observer];
+  const badge = $("dns-readout");
+  badge.textContent = "DNS · " + (descriptions[dnsStatus] || (dnsStatus.startsWith("NOT_IN_PATH") ? "Outside the route" : dnsStatus.replaceAll("_", " ")));
+  badge.className = tone(dnsStatus);
+  for (const item of buttons) item.button.setAttribute("aria-pressed", String(mode === item.mode && observer === item.observer));
+  const title = make("h3", modes[mode] + " · " + observers[observer]);
+  title.style.margin = "0";
+  const table = make("table");
+  table.className = "readout";
+  for (const [index, field] of matrix.fields_tested.entries()) {
+    const status = statusFor(mode, observer, field);
+    const label = make("th", fieldNames[index]);
+    label.scope = "row";
+    const cell = make("td", descriptions[status] || (status.startsWith("NOT_IN_PATH") ? "Outside the route" : status.replaceAll("_"," ")));
+    cell.className = tone(status);
+    const row = table.insertRow();
+    row.append(label,cell);
+  }
+  $("detail").replaceChildren(title, table);
+}
+function createMatrix() {
+  const table = $("matrix");
+  const headings = table.createTHead().insertRow();
+  for (const label of ["Connection", ...Object.values(observers)]) {
+    const heading = make("th", label);
+    heading.scope = "col";
+    headings.append(heading);
+  }
+  const body = table.createTBody();
+  for (const [mode,label] of Object.entries(modes)) {
+    const row = body.insertRow();
+    const heading = make("th",label);
+    heading.scope = "row";
+    row.append(heading);
+    for (const observer of Object.keys(observers)) {
+      const status = statusFor(mode, observer, "plaintext_udp53_dns_query");
+      const text = {HIDDEN:"Hidden",VISIBLE:"Readable",VISIBLE_DOMAIN_ONLY:"Domain readable",TUNNELED_TO_VPN:"Tunneled"}[status];
+      const button = make("button", text || (status.startsWith("NOT_IN_PATH") ? "Outside route" : descriptions[status]));
+      button.type = "button";
+      button.className = tone(status);
+      button.setAttribute("aria-label", label + ", " + observers[observer] + ", " + button.textContent);
+      button.addEventListener("click", () => selectCell(mode,observer));
+      row.insertCell().append(button);
+      buttons.push({mode,observer,button});
+    }
+  }
+  selectCell(...selected);
+}
+function bounded(id, fallback, min, max) {
+  const raw = $(id).value;
+  const value = raw === "" ? fallback : Number(raw);
+  return Math.min(max, Math.max(min, Number.isFinite(value) ? value : fallback));
+}
+function inputs() {
+  const base = presets.standard[1];
+  return {
+    intro: cents(bounded("intro", base.intro_promo_monthly_usd, 0, 999)),
+    term: Math.round(bounded("term", base.intro_term_months, 1, 120)),
+    renewal: cents(bounded("renewal", base.renewal_effective_monthly_usd, 0, 999)),
+    years: Number($("years").value),
+    days: Number($("days").value),
+    preset: $("preset").value
+  };
+}
+function updateCosts() {
+  const {intro,term,renewal,years,days,preset} = inputs();
+  const billed = renewalCost(intro,term,renewal,years * 12);
+  const trip = travelCost(days,years);
+  const flat = preset === "travel";
+  const total = flat ? trip.total : billed.total;
+  $("plan-fields").hidden = flat;
+  $("years-value").value = years + (years === 1 ? " year" : " years");
+  $("days-value").value = days + (days === 1 ? " day" : " days");
+  $("formula").textContent = flat
+    ? "≈ " + money(cents(travel.approx_monthly_usd)) + " × " + trip.passes + " passes/yr × " + years + " yr"
+    : money(intro) + " × " + term + " + " + money(renewal) + " × " + billed.renewalMonths + " = " + money(total);
+  $("vpn-cost").textContent = $("savings").textContent = money(total);
+  $("travel-bar").style.width = (days / 90 * 100) + "%";
+  $("travel-plan").textContent = days === 0 ? "$0/yr for encrypted DNS in this model. No travel pass budgeted."
+    : "Budget ≈ " + money(travelCost(days,1).total) + "/yr for " + trip.passes + " × 30-day VPN " + (trip.passes === 1 ? "pass" : "passes") + " if you need a tunnel. Encrypted DNS stays $0.";
+  return {billed,trip,total};
+}
+function loadPreset() {
+  const plan = presets[$("preset").value][1];
+  if (plan) {
+    $("intro").value = plan.intro_promo_monthly_usd.toFixed(2);
+    $("term").value = plan.intro_term_months;
+    $("renewal").value = plan.renewal_effective_monthly_usd.toFixed(2);
+  }
+  updateCosts();
+}
+function fillSetup() {
+  const r = resolvers[$("resolver").value];
+  $("endpoint").textContent = ["https:", "", r.domain, "dns-query"].join("/");
+  $("hostname").textContent = r.host;
+  $("resolver-ip").textContent = r.ip;
+  $("manual-copy").hidden = true;
+  $("copy-status").textContent = "";
+}
+async function copy(id) {
+  const value = $(id).textContent;
+  const field = $("manual-copy");
+  try {
+    await navigator.clipboard.writeText(value);
+  } catch {
+    field.value = value;
+    field.hidden = false;
+    field.focus();
+    field.select();
+    let copied = false;
+    try { copied = document.execCommand("copy"); } catch {}
+    field.hidden = copied;
+    $("copy-status").textContent = copied ? "Copied." : "Value selected. Press Ctrl+C or Command+C to copy.";
+    return;
+  }
+  field.hidden = true;
+  $("copy-status").textContent = "Copied.";
+}
+let blockedAttempts = 0;
+function showNetwork() {
+  const resources = performance.getEntriesByType("resource").filter(entry => /^https?:/.test(entry.name));
+  const blocked = blockedAttempts ? " · Blocked attempts: " + blockedAttempts : "";
+  $("network").textContent = "Outbound requests: " + resources.length +
+    " · Bytes uploaded: " + (resources.length ? "unmeasured" : "0 B") + blocked;
+}
+function blockNetwork() {
+  blockedAttempts++;
+  showNetwork();
+  throw new Error("This offline tool blocks network calls.");
+}
+function installMonitor() {
+  window.fetch = async () => blockNetwork();
+  XMLHttpRequest.prototype.open = blockNetwork;
+  window.WebSocket = window.EventSource = function () { blockNetwork(); };
+  navigator.sendBeacon = () => { try { blockNetwork(); } catch { return false; } };
+  if ("PerformanceObserver" in window) {
+    new PerformanceObserver(showNetwork).observe({type:"resource", buffered:true});
+  }
+}
+function exportAudit() {
+  const [mode,observer] = selected;
+  const totals = updateCosts();
+  const report = {
+    schema_version:1, price_snapshot:ground.verified_at_utc, mode, observer,
+    selected_statuses:matrix.modes[mode].observers[observer], packet_visibility_matrix:matrix,
+    settings:inputs(), costs_usd:{vpn:totals.total / 100,doh:0,difference:totals.total / 100,travel:totals.trip.total / 100},
+    travel_passes_per_year:totals.trip.passes, resolver:$("resolver").value
+  };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(report,null,2) + "\n"], {type:"application/json"}));
+  const link = make("a");
+  link.href = url;
+  link.download = "ep08-local-audit.json";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+  $("export-status").textContent = "Audit prepared as a local download.";
+}
+function start() {
+  installMonitor();
+  createMatrix();
+  for (const [key,[name]] of Object.entries(presets)) {
+    const option = make("option",name);
+    option.value = key;
+    $("preset").append(option);
+  }
+  $("preset").value = "standard";
+  $("preset").addEventListener("change", loadPreset);
+  for (const id of ["intro","term","renewal"]) {
+    $(id).addEventListener("input", () => { $("preset").value = "custom"; updateCosts(); });
+  }
+  for (const id of ["years","days"]) $(id).addEventListener("input",updateCosts);
+  $("resolver").addEventListener("change",fillSetup);
+  $("copy-endpoint").addEventListener("click",() => copy("endpoint"));
+  $("copy-hostname").addEventListener("click",() => copy("hostname"));
+  $("export").addEventListener("click",exportAudit);
+  loadPreset();
+  fillSetup();
+}
+start();
+</script>
+</body>
+</html>
